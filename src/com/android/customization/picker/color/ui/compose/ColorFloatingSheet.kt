@@ -40,6 +40,8 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
@@ -50,8 +52,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -60,6 +64,8 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.painterResource
@@ -116,6 +122,8 @@ fun ColorFloatingSheet(
         colorPickerViewModel.hueSliderPosition.collectAsStateWithLifecycle(
             initialValue = ColorPickerViewModel.HUE_INIT_VALUE
         )
+    val hasFreeformColor: Boolean by
+        colorPickerViewModel.hasFreeformColor.collectAsStateWithLifecycle(initialValue = false)
 
     PlatformTheme {
         val scheme =
@@ -149,6 +157,7 @@ fun ColorFloatingSheet(
                                     ColorPickerViewModel.Screen.FREEFORM_PICKER
                                 )
                             },
+                            onDeleteFreeformColor = colorPickerViewModel::deleteFreeformColor,
                             modifier = modifier,
                         )
                     ColorPickerViewModel.Screen.VARIANT_PICKER ->
@@ -174,6 +183,12 @@ fun ColorFloatingSheet(
                             navigateToLanding = {
                                 colorPickerViewModel.setScreen(ColorPickerViewModel.Screen.LANDING)
                             },
+                            onDelete =
+                                if (hasFreeformColor) {
+                                    colorPickerViewModel::deleteFreeformColor
+                                } else {
+                                    null
+                                },
                             modifier = modifier,
                         )
                 }
@@ -191,6 +206,7 @@ fun ColorFloatingSheetLanding(
     selectedColorSeedKey: String?,
     navigateToVariantPicker: () -> Unit,
     navigateToFreeformPicker: () -> Unit,
+    onDeleteFreeformColor: () -> Unit,
     modifier: Modifier,
 ) {
     val colorScheme: CustomColorScheme = LocalAnimatedColorScheme.current
@@ -288,6 +304,13 @@ fun ColorFloatingSheetLanding(
                             optionItem = option,
                             isSelected = option.key == selectedColorSeedKey,
                             navigateToVariantPicker = navigateToVariantPicker,
+                            // Only the user's own color can be deleted, with a long press.
+                            onDelete =
+                                if (colorTypeToOptions.first == ColorType.FREEFORM_COLOR) {
+                                    onDeleteFreeformColor
+                                } else {
+                                    null
+                                },
                             modifier =
                                 Modifier.size(
                                         dimensionResource(R.dimen.floating_sheet_color_option_size)
@@ -370,11 +393,15 @@ fun ColorSeedOption(
     isSelected: Boolean,
     navigateToVariantPicker: () -> Unit,
     modifier: Modifier = Modifier,
+    onDelete: (() -> Unit)? = null,
 ) {
     val colorScheme: CustomColorScheme = LocalAnimatedColorScheme.current
     val coroutineScope: CoroutineScope = rememberCoroutineScope()
     val colorIcon: ColorOptionIconViewModel = optionItem.icon
     val enableVariantPicker: Boolean = isSelected && optionItem.enableDrillDown
+    val haptics = LocalHapticFeedback.current
+    var isMenuShown by remember { mutableStateOf(false) }
+    val deleteLabel = stringResource(R.string.pe_custom_color_delete)
 
     Box(modifier = modifier) {
         ColorOption(
@@ -387,6 +414,14 @@ fun ColorSeedOption(
                     coroutineScope.launch { optionItem.clickBounceAnimate() }
                 }
             },
+            onLongClick =
+                onDelete?.let {
+                    {
+                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                        isMenuShown = true
+                    }
+                },
+            onLongClickLabel = if (onDelete != null) deleteLabel else null,
         ) {
             // Round up width to prevent empty pixels between quadrants in bounce
             // animation.
@@ -456,6 +491,31 @@ fun ColorSeedOption(
                     painter = painterResource(R.drawable.edit_icon_foreground),
                     tint = Color.White,
                     contentDescription = null,
+                )
+            }
+        }
+
+        if (onDelete != null) {
+            DropdownMenu(
+                expanded = isMenuShown,
+                onDismissRequest = { isMenuShown = false },
+                shape = RoundedCornerShape(16.dp),
+                containerColor = colorScheme.surfaceContainerHigh,
+            ) {
+                DropdownMenuItem(
+                    text = { Text(text = deleteLabel, color = colorScheme.onSurface) },
+                    leadingIcon = {
+                        Icon(
+                            painter = painterResource(R.drawable.pe_ic_delete),
+                            tint = colorScheme.onSurfaceVariant,
+                            contentDescription = null,
+                            modifier = Modifier.size(24.dp),
+                        )
+                    },
+                    onClick = {
+                        isMenuShown = false
+                        onDelete()
+                    },
                 )
             }
         }

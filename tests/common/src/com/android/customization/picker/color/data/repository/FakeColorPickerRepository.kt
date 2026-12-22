@@ -241,4 +241,8 @@ class FakeColorPickerRepository @Inject constructor(private val baseFlags: BaseF
     override fun saveFreeformColor(hue: Float) {
         _freeformColorHue.value = hue
     }
+
+    override fun deleteFreeformColor() {
+        _freeformColorHue.value = null
+    }
 }

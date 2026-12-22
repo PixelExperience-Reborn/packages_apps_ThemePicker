@@ -50,6 +50,14 @@ interface CustomColorScheme {
     val surfaceDim: Color
     val onSurface: Color
     val onSurfaceVariant: Color
+    val onPrimaryContainer: Color
+    val secondary: Color
+    val tertiaryContainer: Color
+    val onTertiaryContainer: Color
+    val surfaceContainer: Color
+    val surfaceContainerHigh: Color
+    val surfaceContainerHighest: Color
+    val outlineVariant: Color
 }
 
 val defaultCustomColorScheme =
@@ -67,6 +75,14 @@ val defaultCustomColorScheme =
         override val surfaceDim: Color = Color.Transparent
         override val onSurface: Color = Color.Transparent
         override val onSurfaceVariant: Color = Color.Transparent
+        override val onPrimaryContainer: Color = Color.Transparent
+        override val secondary: Color = Color.Transparent
+        override val tertiaryContainer: Color = Color.Transparent
+        override val onTertiaryContainer: Color = Color.Transparent
+        override val surfaceContainer: Color = Color.Transparent
+        override val surfaceContainerHigh: Color = Color.Transparent
+        override val surfaceContainerHighest: Color = Color.Transparent
+        override val outlineVariant: Color = Color.Transparent
     }
 
 val LocalAnimatedColorScheme = compositionLocalOf { defaultCustomColorScheme }
@@ -105,6 +121,15 @@ fun updateTransitionData(colorScheme: ColorScheme): CustomColorScheme {
     val surfaceDim = transition.animateThemeColor { state -> state.surfaceDim }
     val onSurface = transition.animateThemeColor { state -> state.onSurface }
     val onSurfaceVariant = transition.animateThemeColor { state -> state.onSurfaceVariant }
+    val onPrimaryContainer = transition.animateThemeColor { state -> state.onPrimaryContainer }
+    val secondary = transition.animateThemeColor { state -> state.secondary }
+    val tertiaryContainer = transition.animateThemeColor { state -> state.tertiaryContainer }
+    val onTertiaryContainer = transition.animateThemeColor { state -> state.onTertiaryContainer }
+    val surfaceContainer = transition.animateThemeColor { state -> state.surfaceContainer }
+    val surfaceContainerHigh = transition.animateThemeColor { state -> state.surfaceContainerHigh }
+    val surfaceContainerHighest =
+        transition.animateThemeColor { state -> state.surfaceContainerHighest }
+    val outlineVariant = transition.animateThemeColor { state -> state.outlineVariant }
     return remember(transition) {
         object : CustomColorScheme {
             override val primary: Color by primary
@@ -120,6 +145,14 @@ fun updateTransitionData(colorScheme: ColorScheme): CustomColorScheme {
             override val surfaceDim: Color by surfaceDim
             override val onSurface: Color by onSurface
             override val onSurfaceVariant: Color by onSurfaceVariant
+            override val onPrimaryContainer: Color by onPrimaryContainer
+            override val secondary: Color by secondary
+            override val tertiaryContainer: Color by tertiaryContainer
+            override val onTertiaryContainer: Color by onTertiaryContainer
+            override val surfaceContainer: Color by surfaceContainer
+            override val surfaceContainerHigh: Color by surfaceContainerHigh
+            override val surfaceContainerHighest: Color by surfaceContainerHighest
+            override val outlineVariant: Color by outlineVariant
         }
     }
 }

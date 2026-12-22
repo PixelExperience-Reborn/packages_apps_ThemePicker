@@ -34,6 +34,9 @@ interface CustomizationPreferences : WallpaperPreferences {
 
     fun setFreeformColorHue(hue: Float)
 
+    /** Forgets the custom color, so that the color picker no longer offers it. */
+    fun clearFreeformColorHue()
+
     companion object {
         const val KEY_CUSTOM_THEME = "themepicker_custom_theme"
         const val KEY_VISITED_PREFIX = "themepicker_visited_"

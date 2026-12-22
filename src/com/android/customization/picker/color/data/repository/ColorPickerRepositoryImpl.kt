@@ -369,10 +369,23 @@ constructor(
         }
     }
 
+    /**
+     * Whether [colorOption] lacks the overlay packages that [ColorCustomizationManager] writes to
+     * the theme setting. The custom color (see ColorProviderUtil.hueToColorOption) is a simplified
+     * Theme Service option with no packages: applied as is without Theme Service, the setting got
+     * the preset source but no system palette, so SystemUI kept the wallpaper colors and stopped
+     * following the wallpaper too.
+     */
+    private fun lacksOverlayPackages(colorOption: ColorOption): Boolean =
+        !shouldUseThemeService &&
+            colorOption.source == ColorProviderUtil.COLOR_SOURCE_PRESET &&
+            colorOption.packagesByCategory[ResourceConstants.OVERLAY_CATEGORY_SYSTEM_PALETTE] ==
+                null
+
     /** Selects a color option and style and returns whether the operation was successful */
     override suspend fun apply(colorOption: ColorOption, @ThemeStyle.Type style: Int): Boolean {
         val colorOptionForApply =
-            if (style == colorOption.style) {
+            if (style == colorOption.style && !lacksOverlayPackages(colorOption)) {
                 colorOption
             } else if (shouldUseThemeService) {
                 ColorOptionImpl.buildSimplifiedSeedOption(
@@ -408,6 +421,11 @@ constructor(
     override fun saveFreeformColor(hue: Float) {
         (wallpaperPreferences as CustomizationPreferences).setFreeformColorHue(hue)
         _freeformColorHue.value = hue
+    }
+
+    override fun deleteFreeformColor() {
+        (wallpaperPreferences as CustomizationPreferences).clearFreeformColorHue()
+        _freeformColorHue.value = null
     }
 
     companion object {

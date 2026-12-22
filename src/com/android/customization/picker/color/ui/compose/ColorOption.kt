@@ -17,6 +17,7 @@
 package com.android.customization.picker.color.ui.compose
 
 import androidx.compose.foundation.border
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -30,6 +31,8 @@ import androidx.compose.ui.draw.DrawResult
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 
 @Composable
@@ -37,19 +40,34 @@ fun ColorOption(
     isSelected: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    onLongClick: (() -> Unit)? = null,
+    onLongClickLabel: String? = null,
     onDrawWithCache: CacheDrawScope.() -> DrawResult,
 ) {
     val colorScheme = LocalAnimatedColorScheme.current
     val roundedCornerShape = RoundedCornerShape(18.dp)
     Box(
         modifier =
-            modifier.selectable(
-                selected = isSelected,
-                onClick = onClick,
-                interactionSource = null,
-                // Remove default ripple animation
-                indication = null,
-            )
+            if (onLongClick != null) {
+                modifier
+                    .semantics { selected = isSelected }
+                    .combinedClickable(
+                        interactionSource = null,
+                        // Remove default ripple animation
+                        indication = null,
+                        onLongClickLabel = onLongClickLabel,
+                        onLongClick = onLongClick,
+                        onClick = onClick,
+                    )
+            } else {
+                modifier.selectable(
+                    selected = isSelected,
+                    onClick = onClick,
+                    interactionSource = null,
+                    // Remove default ripple animation
+                    indication = null,
+                )
+            }
     ) {
         // selection ring
         if (isSelected) {

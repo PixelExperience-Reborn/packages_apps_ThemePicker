@@ -68,4 +68,8 @@ constructor(@ApplicationContext context: Context) :
     override fun setFreeformColorHue(hue: Float) {
         sharedPrefs.edit().putFloat(CustomizationPreferences.KEY_FREEFORM_COLOR_HUE, hue).apply()
     }
+
+    override fun clearFreeformColorHue() {
+        sharedPrefs.edit().remove(CustomizationPreferences.KEY_FREEFORM_COLOR_HUE).apply()
+    }
 }

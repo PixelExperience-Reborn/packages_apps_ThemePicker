@@ -47,6 +47,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapNotNull
@@ -138,10 +139,49 @@ constructor(
     }
 
     fun confirmFreeformColor() {
-        val hue = overrideHue.value ?: if (selectedHue.value == null) HUE_INIT_VALUE else null
-        hue?.let {
-            interactor.saveFreeformColor(it)
-            _overridingColorOption.value = hueToColorOption(it)
+        // Confirming without moving the slider keeps the saved custom color, but it must still be
+        // the color being previewed: the editor showed it, not the option selected before.
+        val hue = overrideHue.value ?: selectedHue.value ?: HUE_INIT_VALUE
+        interactor.saveFreeformColor(hue)
+        overrideHue.value = null
+        _overridingColorOption.value = hueToColorOption(hue)
+        resetStyleOptionSelection()
+    }
+
+    /** Whether there is a custom color the user can delete. */
+    val hasFreeformColor: Flow<Boolean> = selectedHue.map { it != null }.distinctUntilChanged()
+
+    /**
+     * Deletes the custom color. If it was being previewed, the preview goes back to the applied
+     * color; if it is the applied color, the preview moves to the default wallpaper color, so that
+     * Apply restores the standard colors.
+     */
+    fun deleteFreeformColor() {
+        val hue = selectedHue.value ?: return
+        val freeformKey = hueToColorOption(hue).getKey()
+        overrideHue.value = null
+        interactor.deleteFreeformColor()
+        setScreen(Screen.LANDING)
+        viewModelScope.launch {
+            val overridingKey = _overridingColorOption.value?.getKey()
+            if (overridingKey != null && overridingKey != freeformKey) {
+                // Another color is being previewed: keep it.
+                return@launch
+            }
+            if (selectedColorOption.first()?.getKey() == freeformKey) {
+                val options = interactor.colorOptions.first()
+                val standard =
+                    options.firstOrNull {
+                        it.first == ColorType.WALLPAPER_COLOR && it.second.isNotEmpty()
+                    }
+                        ?: options.firstOrNull {
+                            it.first != ColorType.FREEFORM_COLOR && it.second.isNotEmpty()
+                        }
+                _overridingColorOption.value = standard?.second?.firstOrNull()
+            } else {
+                _overridingColorOption.value = null
+            }
+            resetStyleOptionSelection()
         }
     }
 

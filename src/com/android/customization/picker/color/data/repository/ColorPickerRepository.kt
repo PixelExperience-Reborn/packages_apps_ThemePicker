@@ -48,4 +48,7 @@ interface ColorPickerRepository {
     suspend fun apply(colorOption: ColorOption, @ThemeStyle.Type style: Int): Boolean
 
     fun saveFreeformColor(hue: Float)
+
+    /** Removes the custom color from the color options. */
+    fun deleteFreeformColor()
 }

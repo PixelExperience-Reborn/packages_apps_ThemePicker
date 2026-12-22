@@ -61,4 +61,8 @@ open class TestDefaultCustomizationPreferences @Inject constructor() :
     override fun setFreeformColorHue(hue: Float) {
         freeformColorHue = hue
     }
+
+    override fun clearFreeformColorHue() {
+        freeformColorHue = null
+    }
 }

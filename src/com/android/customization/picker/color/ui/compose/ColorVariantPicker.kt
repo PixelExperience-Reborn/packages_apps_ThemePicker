@@ -32,9 +32,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -48,6 +49,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.android.compose.animation.bounceable
 import com.android.customization.picker.color.ui.compose.Shader.CUSTOM_SHADER
 import com.android.systemui.monet.ColorScheme
@@ -132,7 +134,8 @@ fun ColorVariantPicker(
     ) {
         LazyRow(
             modifier = Modifier.padding(vertical = 20.dp),
-            verticalAlignment = Alignment.CenterVertically,
+            // Top: every option has the same swatch, so the swatches stay in one line.
+            verticalAlignment = Alignment.Top,
             contentPadding = PaddingValues(horizontal = 20.dp),
             horizontalArrangement = Arrangement.spacedBy(2.dp),
         ) {
@@ -213,7 +216,15 @@ fun ColorVariantPicker(
 
                     Spacer(modifier = Modifier.height(3.dp))
 
-                    Text(
+                    val labelStyle =
+                        if (isSelected) {
+                            MaterialTheme.typography.labelSmallEmphasized
+                        } else {
+                            MaterialTheme.typography.labelSmall
+                        }
+                    // One line, as wide as the swatch: a longer translation (such as the Russian
+                    // label of Bold) shrinks instead of wrapping and moving its swatch up.
+                    BasicText(
                         modifier = Modifier.fillMaxWidth().graphicsLayer { alpha = animatedAlpha },
                         text =
                             when (option.style) {
@@ -227,14 +238,16 @@ fun ColorVariantPicker(
                                     stringResource(R.string.color_variant_option_label_bold)
                                 else -> option.toString()
                             },
-                        style =
-                            if (isSelected) {
-                                MaterialTheme.typography.labelSmallEmphasized
-                            } else {
-                                MaterialTheme.typography.labelSmall
-                            },
+                        style = labelStyle.copy(textAlign = TextAlign.Center),
                         color = { colorScheme.onSurface },
-                        textAlign = TextAlign.Center,
+                        maxLines = 1,
+                        softWrap = false,
+                        autoSize =
+                            TextAutoSize.StepBased(
+                                minFontSize = 8.sp,
+                                maxFontSize = labelStyle.fontSize,
+                                stepSize = 0.25.sp,
+                            ),
                     )
                 }
             }

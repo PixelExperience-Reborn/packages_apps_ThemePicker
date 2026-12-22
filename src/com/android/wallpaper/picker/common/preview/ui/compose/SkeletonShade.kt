@@ -16,6 +16,10 @@
 
 package com.android.wallpaper.picker.common.preview.ui.compose
 
+import android.content.Context
+import android.icu.text.DateFormat
+import android.icu.text.DisplayContext
+import android.icu.text.SimpleDateFormat
 import android.text.TextUtils
 import android.view.SurfaceControl
 import android.view.SurfaceHolder
@@ -32,6 +36,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -62,8 +67,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.TextUnitType
@@ -76,16 +83,21 @@ import com.android.internal.policy.SystemBarUtils
 import com.android.themepicker.R
 import com.android.wallpaper.picker.common.preview.ui.binder.BasePreviewBinder.MEDIA_OVERLAY_SURFACE_LAYER
 import com.android.wallpaper.picker.common.preview.ui.view.CustomizationSurfaceView
+import java.util.Date
 import kotlin.math.abs
 
 /**
  * An abstract version of the quick settings and notifications shade, intended for previewing colors
- * in the color picker.
+ * in the color picker. The tiles use the colors of the real shade: active tiles are primary,
+ * inactive ones a surface container, so every color option shows how the shade will look.
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun SkeletonShade(isDualShade: Boolean, modifier: Modifier = Modifier) {
     val colorScheme: CustomColorScheme = LocalAnimatedColorScheme.current
+    val context = LocalContext.current
+    // The preview is composed again each time it is shown, so the clock stays current.
+    val dateAndTime = remember(context) { shadeDateAndTime(context) }
     Box(modifier = modifier) {
         AndroidView(
             modifier = Modifier.fillMaxSize(),
@@ -129,29 +141,22 @@ fun SkeletonShade(isDualShade: Boolean, modifier: Modifier = Modifier) {
                         .fillMaxWidth(fraction = if (isDualShade) 0.5f else 1f)
                         .padding(horizontal = 16.dp)
             ) {
-                Spacer(
-                    modifier =
-                        Modifier.height(
-                            with(LocalDensity.current) {
-                                SystemBarUtils.getStatusBarHeight(LocalContext.current).toDp()
-                            }
-                        )
-                )
-                // TODO (b/441279631): add scalable, translatable preview content with correct
-                // colors
+                Spacer(modifier = Modifier.height(statusBarHeight()))
                 Text(
-                    text = "Tue, Feb...",
+                    text = dateAndTime.first,
                     style = MaterialTheme.typography.titleMedium,
                     color = colorScheme.onSurface,
+                    maxLines = 1,
                 )
                 Text(
-                    text = "9:30",
+                    text = dateAndTime.second,
                     style =
                         MaterialTheme.typography.headlineLargeEmphasized.copy(
                             fontWeight = FontWeight(600),
                             fontSize = TextUnit(64f, TextUnitType.Sp),
                         ),
                     color = colorScheme.onSurface,
+                    maxLines = 1,
                 )
 
                 val interactionSource = remember { MutableInteractionSource() }
@@ -190,21 +195,31 @@ fun SkeletonShade(isDualShade: Boolean, modifier: Modifier = Modifier) {
                     horizontalSpacing = dimensionResource(R.dimen.qs_tile_margin_horizontal),
                 ) {
                     LargeTile(
-                        icon = painterResource(R.drawable.ic_palette_filled_24px),
-                        label = "Home",
-                        secondaryLabel = "Studio Wifi",
+                        icon = painterResource(R.drawable.pe_ic_wifi),
+                        label = stringResource(R.string.pe_preview_tile_internet),
+                        secondaryLabel = stringResource(R.string.pe_preview_tile_internet_state),
+                        isActive = true,
                         modifier = Modifier.weight(1f),
                     )
                     LargeTile(
-                        icon = painterResource(R.drawable.ic_palette_filled_24px),
+                        icon = painterResource(R.drawable.pe_ic_bluetooth),
+                        label = stringResource(R.string.pe_preview_tile_bluetooth),
+                        secondaryLabel = stringResource(R.string.pe_preview_tile_on),
+                        isActive = true,
                         modifier = Modifier.weight(1f),
                     )
                     LargeTile(
-                        icon = painterResource(R.drawable.ic_palette_filled_24px),
+                        icon = painterResource(R.drawable.pe_ic_flashlight),
+                        label = stringResource(R.string.pe_preview_tile_flashlight),
+                        secondaryLabel = stringResource(R.string.pe_preview_tile_off),
+                        isActive = false,
                         modifier = Modifier.weight(1f),
                     )
                     LargeTile(
-                        icon = painterResource(R.drawable.ic_palette_filled_24px),
+                        icon = painterResource(R.drawable.pe_ic_dnd),
+                        label = stringResource(R.string.pe_preview_tile_dnd),
+                        secondaryLabel = stringResource(R.string.pe_preview_tile_off),
+                        isActive = false,
                         modifier = Modifier.weight(1f),
                     )
                 }
@@ -220,105 +235,178 @@ fun SkeletonShade(isDualShade: Boolean, modifier: Modifier = Modifier) {
                         )
                 ) {
                     SmallTile(
-                        icon = painterResource(R.drawable.ic_palette_filled_24px),
+                        icon = painterResource(R.drawable.pe_ic_rotate),
+                        isActive = true,
                         modifier = Modifier.weight(1f),
                     )
                     SmallTile(
-                        icon = painterResource(R.drawable.ic_palette_filled_24px),
+                        icon = painterResource(R.drawable.pe_ic_airplane),
+                        isActive = false,
                         modifier = Modifier.weight(1f),
                     )
                     SmallTile(
-                        icon = painterResource(R.drawable.ic_palette_filled_24px),
+                        icon = painterResource(R.drawable.pe_ic_dark_mode),
+                        isActive = true,
                         modifier = Modifier.weight(1f),
                     )
                     SmallTile(
-                        icon = painterResource(R.drawable.ic_palette_filled_24px),
+                        icon = painterResource(R.drawable.pe_ic_battery_saver),
+                        isActive = false,
                         modifier = Modifier.weight(1f),
                     )
+                }
+
+                if (!isDualShade) {
+                    Spacer(modifier = Modifier.height(16.dp))
+                    Notifications()
                 }
             }
             if (isDualShade) {
                 Column(
-                    modifier = Modifier.fillMaxHeight().fillMaxWidth().padding(horizontal = 16.dp),
-                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                    modifier = Modifier.fillMaxHeight().fillMaxWidth().padding(horizontal = 16.dp)
                 ) {
-                    Spacer(
-                        modifier =
-                            Modifier.height(
-                                with(LocalDensity.current) {
-                                    SystemBarUtils.getStatusBarHeight(LocalContext.current).toDp()
-                                }
-                            )
-                    )
-                    Notification(icon = painterResource(R.drawable.ic_palette_filled_24px))
-                    Notification(icon = painterResource(R.drawable.ic_palette_filled_24px))
+                    Spacer(modifier = Modifier.height(statusBarHeight()))
+                    Notifications()
                 }
             }
         }
     }
 }
 
+/** The height of the status bar, above the preview content. */
+@Composable
+internal fun statusBarHeight(): Dp =
+    with(LocalDensity.current) { SystemBarUtils.getStatusBarHeight(LocalContext.current).toDp() }
+
+/** The date and the clock of the shade header, in the locale and hour format of the device. */
+private fun shadeDateAndTime(context: Context): Pair<String, String> {
+    val locale = context.resources.configuration.locales[0]
+    val now = Date()
+    val date =
+        DateFormat.getInstanceForSkeleton(DATE_SKELETON, locale)
+            .apply { setContext(DisplayContext.CAPITALIZATION_FOR_BEGINNING_OF_SENTENCE) }
+            .format(now)
+    val is24Hour = android.text.format.DateFormat.is24HourFormat(context)
+    // Like the shade clock: no AM/PM marker.
+    val timePattern =
+        android.text.format.DateFormat.getBestDateTimePattern(locale, if (is24Hour) "Hm" else "hm")
+            .replace(DAY_PERIOD_FIELDS, "")
+            .trim()
+    val time = SimpleDateFormat(timePattern, locale).format(now)
+    return date to time
+}
+
+private const val DATE_SKELETON = "EEEMMMd"
+private val LargeNotificationCorner = 28.dp
+private val SmallNotificationCorner = 8.dp
+private val DAY_PERIOD_FIELDS = Regex("\\s*[abB]+\\s*")
+
+@Composable
+private fun Notifications() {
+    val colorScheme: CustomColorScheme = LocalAnimatedColorScheme.current
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Notification(
+            icon = painterResource(R.drawable.pe_ic_message),
+            iconBackground = colorScheme.primaryContainer,
+            iconColor = colorScheme.onPrimaryContainer,
+            shape =
+                RoundedCornerShape(
+                    topStart = LargeNotificationCorner,
+                    topEnd = LargeNotificationCorner,
+                    bottomStart = SmallNotificationCorner,
+                    bottomEnd = SmallNotificationCorner,
+                ),
+        )
+        Notification(
+            icon = painterResource(R.drawable.pe_ic_notification),
+            iconBackground = colorScheme.tertiaryContainer,
+            iconColor = colorScheme.onTertiaryContainer,
+            shape =
+                RoundedCornerShape(
+                    topStart = SmallNotificationCorner,
+                    topEnd = SmallNotificationCorner,
+                    bottomStart = LargeNotificationCorner,
+                    bottomEnd = LargeNotificationCorner,
+                ),
+        )
+    }
+}
+
+/** A notification with placeholder lines for its title and text. */
 @Composable
 private fun Notification(
     icon: Painter,
+    iconBackground: Color,
+    iconColor: Color,
+    shape: RoundedCornerShape,
     modifier: Modifier = Modifier,
-    label: String? = null,
-    secondaryLabel: String? = null,
 ) {
     val colorScheme: CustomColorScheme = LocalAnimatedColorScheme.current
-    Box(
+    Row(
         modifier =
             modifier
-                .height(dimensionResource(R.dimen.common_tile_default_tile_height))
-                .clip(RoundedCornerShape(28.dp))
-                .background(color = colorScheme.surfaceDim)
-                .padding(16.dp)
+                .fillMaxWidth()
+                .clip(shape)
+                .background(color = colorScheme.surfaceContainerHigh)
+                .padding(16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(space = 6.dp, alignment = Alignment.Start)
+        Box(
+            modifier = Modifier.size(40.dp).clip(CircleShape).background(iconBackground),
+            contentAlignment = Alignment.Center,
         ) {
-            Box(modifier = Modifier.size(36.dp)) {
-                Icon(
-                    painter = icon,
-                    tint = colorScheme.onSurface,
-                    contentDescription = null,
-                    modifier = Modifier.size(24.dp).align(Alignment.Center),
-                )
-            }
-            Column(verticalArrangement = Arrangement.Center, modifier = Modifier.fillMaxHeight()) {
-                TileLabel(
-                    text = label ?: "",
-                    style = MaterialTheme.typography.titleSmallEmphasized,
-                    color = colorScheme.onSurface,
-                )
-                if (secondaryLabel != null && !TextUtils.isEmpty(secondaryLabel)) {
-                    TileLabel(
-                        // TODO(b/441279631): figure out why entire words are cut off in
-                        //  long text
-                        text = secondaryLabel,
-                        style = MaterialTheme.typography.titleSmallEmphasized,
-                        color = colorScheme.onSurface,
-                    )
-                }
-            }
+            Icon(
+                painter = icon,
+                tint = iconColor,
+                contentDescription = null,
+                modifier = Modifier.size(20.dp),
+            )
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            PlaceholderLine(
+                color = colorScheme.onSurface.copy(alpha = 0.8f),
+                height = 12.dp,
+                widthFraction = 0.45f,
+            )
+            PlaceholderLine(
+                color = colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
+                height = 10.dp,
+                widthFraction = 0.8f,
+            )
         }
     }
+}
+
+/** A rounded bar standing in for a line of text. */
+@Composable
+internal fun PlaceholderLine(color: Color, height: Dp, widthFraction: Float) {
+    Box(
+        modifier =
+            Modifier.fillMaxWidth(widthFraction)
+                .height(height)
+                .clip(RoundedCornerShape(height / 2))
+                .background(color)
+    )
 }
 
 @Composable
 private fun LargeTile(
     icon: Painter,
+    label: String,
+    secondaryLabel: String?,
+    isActive: Boolean,
     modifier: Modifier = Modifier,
-    label: String? = null,
-    secondaryLabel: String? = null,
 ) {
     val colorScheme: CustomColorScheme = LocalAnimatedColorScheme.current
+    val background = if (isActive) colorScheme.primary else colorScheme.surfaceContainerHighest
+    val content = if (isActive) colorScheme.onPrimary else colorScheme.onSurface
     Box(
         modifier =
             modifier
                 .height(dimensionResource(R.dimen.common_tile_default_tile_height))
                 .clip(RoundedCornerShape(50.dp))
-                .background(color = colorScheme.surfaceDim)
+                .background(color = background)
                 .padding(
                     start = dimensionResource(R.dimen.common_tile_default_start_padding),
                     end = 12.dp,
@@ -334,7 +422,7 @@ private fun LargeTile(
             ) {
                 Icon(
                     painter = icon,
-                    tint = colorScheme.onSurface,
+                    tint = content,
                     contentDescription = null,
                     modifier =
                         Modifier.size(dimensionResource(R.dimen.common_tile_default_icon_size))
@@ -343,17 +431,15 @@ private fun LargeTile(
             }
             Column(verticalArrangement = Arrangement.Center, modifier = Modifier.fillMaxHeight()) {
                 TileLabel(
-                    text = label ?: "",
+                    text = label,
                     style = MaterialTheme.typography.titleSmallEmphasized,
-                    color = colorScheme.onSurface,
+                    color = content,
                 )
                 if (secondaryLabel != null && !TextUtils.isEmpty(secondaryLabel)) {
                     TileLabel(
-                        // TODO(b/441279631): figure out why entire words are cut off in
-                        //  long text
                         text = secondaryLabel,
-                        style = MaterialTheme.typography.titleSmallEmphasized,
-                        color = colorScheme.onSurface,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = content,
                     )
                 }
             }
@@ -362,33 +448,26 @@ private fun LargeTile(
 }
 
 @Composable
-private fun SmallTile(icon: Painter, modifier: Modifier = Modifier) {
+private fun SmallTile(icon: Painter, isActive: Boolean, modifier: Modifier = Modifier) {
     val colorScheme: CustomColorScheme = LocalAnimatedColorScheme.current
     Box(
         modifier =
             modifier
                 .height(dimensionResource(R.dimen.common_tile_default_tile_height))
                 .clip(RoundedCornerShape(50.dp))
-                .background(color = colorScheme.surfaceDim)
-                .padding(
-                    start = dimensionResource(R.dimen.common_tile_default_start_padding),
-                    end = 12.dp,
+                .background(
+                    color =
+                        if (isActive) colorScheme.primary else colorScheme.surfaceContainerHighest
                 )
     ) {
-        Box(
+        Icon(
+            painter = icon,
+            tint = if (isActive) colorScheme.onPrimary else colorScheme.onSurface,
+            contentDescription = null,
             modifier =
-                Modifier.size(dimensionResource(R.dimen.common_tile_default_toggle_target_size))
-                    .align(Alignment.Center)
-        ) {
-            Icon(
-                painter = icon,
-                tint = colorScheme.onSurface,
-                contentDescription = null,
-                modifier =
-                    Modifier.size(dimensionResource(R.dimen.common_tile_default_icon_size))
-                        .align(Alignment.Center),
-            )
-        }
+                Modifier.size(dimensionResource(R.dimen.common_tile_default_icon_size))
+                    .align(Alignment.Center),
+        )
     }
 }
 

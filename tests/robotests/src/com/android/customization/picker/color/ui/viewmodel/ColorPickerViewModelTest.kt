@@ -748,6 +748,34 @@ class ColorPickerViewModelTest {
         }
 
     @Test
+    @EnableFlags(FLAG_COLOR_PICKER_UPDATE_FLAG)
+    fun freeformPicker_delete_colorPickerUpdate() =
+        testScope.runTest {
+            setupColorPickerUpdateTest()
+            val hasFreeformColor = collectLastValue(underTest.hasFreeformColor)
+            val hueSliderPosition = collectLastValue(underTest.hueSliderPosition)
+            val previewingColorOptionKey = collectLastValue(underTest.previewingColorOptionKey)
+            val freeformKey =
+                "${ColorProviderUtil.COLOR_SOURCE_PRESET}::" +
+                    "${ColorProviderUtil.hueToColorOption(50f).seedColor}"
+            assertThat(hasFreeformColor()).isFalse()
+
+            underTest.setScreen(ColorPickerViewModel.Screen.FREEFORM_PICKER)
+            underTest.updateHue(50f)
+            underTest.confirmFreeformColor()
+            underTest.setScreen(ColorPickerViewModel.Screen.LANDING)
+
+            assertThat(hasFreeformColor()).isTrue()
+            assertThat(previewingColorOptionKey()).isEqualTo(freeformKey)
+
+            underTest.deleteFreeformColor()
+
+            assertThat(hasFreeformColor()).isFalse()
+            assertThat(hueSliderPosition()).isEqualTo(ColorPickerViewModel.HUE_INIT_VALUE)
+            assertThat(previewingColorOptionKey()).isNotEqualTo(freeformKey)
+        }
+
+    @Test
     @DisableFlags(FLAG_COLOR_PICKER_UPDATE_FLAG)
     fun previewingAndOverriding_initialState() =
         testScope.runTest {
