@@ -29,8 +29,9 @@ import kotlin.math.abs
  *
  * Here the radius is worked out each time the size of the card changes, before it is drawn, and
  * every surface view in the card gets the same radius each time it changes, so the card, the hole
- * the window leaves for the surfaces and the surfaces themselves are always rounded alike. A radius
- * a caller sets, like the one of the set wallpaper dialog, is kept.
+ * the window leaves for the surfaces and the surfaces themselves are always rounded alike; a
+ * PreviewSurfaceView turns that radius into the pixels of its scaled surface. A radius a caller
+ * sets, like the one of the set wallpaper dialog, is kept.
  */
 class DeviceCornerPreviewCardView(context: Context, attrs: AttributeSet?) :
     CardView(context, attrs) {
@@ -126,9 +127,9 @@ class DeviceCornerPreviewCardView(context: Context, attrs: AttributeSet?) :
     private fun applyRadiusToSurfaces(radius: Float) {
         for (i in 0 until childCount) {
             val child = getChildAt(i)
-            if (child is SurfaceView && child.cornerRadius != radius) {
-                child.cornerRadius = radius
-            }
+            // Always handed over: a PreviewSurfaceView reports the radius of its surface, in
+            // the pixels of the surface, and only acts when that changes.
+            if (child is SurfaceView) child.cornerRadius = radius
         }
     }
 

@@ -38,12 +38,14 @@
             android:clipChildren="true"
             android:contentDescription="@string/wallpaper_preview_card_content_description">
 
-            <com.android.wallpaper.picker.common.preview.ui.view.CustomizationSurfaceView
+            <!-- PixelExperience-Reborn: surfaces with the card's corners in every state, see
+                 PreviewSurfaceView. -->
+            <com.android.customization.picker.preview.ui.view.PreviewSurfaceView
                 android:id="@+id/wallpaper_surface"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent" />
 
-            <com.android.wallpaper.picker.common.preview.ui.view.CustomizationSurfaceView
+            <com.android.customization.picker.preview.ui.view.PreviewSurfaceView
                 android:id="@+id/workspace_surface"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
