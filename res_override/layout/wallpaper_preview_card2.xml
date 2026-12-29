@@ -27,7 +27,10 @@
         android:clipChildren="false"
         android:importantForAccessibility="no">
 
-        <com.android.wallpaper.picker.customization.ui.view.DeviceRadiusPreviewCardView
+        <!-- PixelExperience-Reborn: card with the screen's corners from the first frame, also
+             applied to the surfaces inside it, so the previews never show square or black
+             corners. -->
+        <com.android.customization.picker.preview.ui.view.DeviceCornerPreviewCardView
             android:id="@+id/preview_card"
             style="@style/FullContentPreviewCard"
             android:layout_width="match_parent"
@@ -67,6 +70,6 @@
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
                 android:importantForAccessibility="no" />
-        </com.android.wallpaper.picker.customization.ui.view.DeviceRadiusPreviewCardView>
+        </com.android.customization.picker.preview.ui.view.DeviceCornerPreviewCardView>
     </com.android.wallpaper.picker.preview.ui.view.FullPreviewFrameLayout>
 </com.android.wallpaper.picker.DisplayAspectRatioFrameLayout>
