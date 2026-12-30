@@ -15,6 +15,7 @@ import android.util.AttributeSet
 import android.view.View
 import android.view.ViewTreeObserver
 import androidx.cardview.widget.CardView
+import com.android.themepicker.R
 
 /**
  * Outline of a wallpaper preview card (home and lock screen), drawn over the preview in the pure
@@ -72,8 +73,7 @@ constructor(context: Context, attrs: AttributeSet? = null) : View(context, attrs
         val night =
             (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
                 Configuration.UI_MODE_NIGHT_YES
-        val surface = context.getColor(android.R.color.system_surface_container_dark)
-        shown = night && Color.luminance(surface) <= BLACK_SURFACE_MAX_LUMINANCE
+        shown = night && context.getColor(R.color.system_surface_container) == Color.BLACK
         paint.color = context.getColor(android.R.color.system_outline_variant_dark)
         setWillNotDraw(!shown)
         invalidate()
@@ -92,11 +92,5 @@ constructor(context: Context, attrs: AttributeSet? = null) : View(context, attrs
 
     private companion object {
         const val STROKE_DP = 1f
-
-        /**
-         * Highest luminance of a dark surface container that counts as black. The standard dark
-         * one (tone 12) is near 0.014; the pure black one is 0.
-         */
-        const val BLACK_SURFACE_MAX_LUMINANCE = 0.004f
     }
 }
